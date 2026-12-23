@@ -1,0 +1,332 @@
+#!/bin/bash
+set -euo pipefail
+
+# Converts the selected files to the format named in FOLIO_TARGET (an
+# extension: md, pdf, docx, mp3, ...), writing beside each input without
+# overwriting existing files. Documents, spreadsheets and presentations go
+# through LibreOffice; audio, and the sound of a video, through ffmpeg. A
+# spreadsheet converted to CSV gives one file per sheet (book-Sheet.csv), or
+# book.csv when it has only one.
+
+target="${FOLIO_TARGET:-}"
+
+case "$target" in
+  md|pdf|docx|doc|odt|rtf|txt|html|xlsx|xls|ods|csv|pptx|ppt|odp) tool=office ;;
+  mp3|flac|wav|ogg|opus|m4a) tool=audio ;;
+  *)
+    echo "Unsupported target: $target" >&2
+    exit 1 ;;
+esac
+
+video_exts=" mp4 m4v mkv webm mov avi wmv flv mpg mpeg ts mts m2ts 3gp ogv "
+
+# What each kind of file may become; anything else is refused, whatever
+# the menu offered. Keep in step with manifest.json.
+allowed_targets() {
+  case "$1" in
+    docx) echo "md pdf doc odt rtf txt html" ;;
+    doc)  echo "docx md pdf odt rtf txt html" ;;
+    odt)  echo "docx md pdf doc rtf txt html" ;;
+    rtf)  echo "docx md pdf odt" ;;
+    md|markdown) echo "docx pdf html" ;;
+    xlsx) echo "csv pdf xls ods html" ;;
+    xls)  echo "xlsx csv pdf ods html" ;;
+    ods)  echo "xlsx csv pdf xls html" ;;
+    csv)  echo "xlsx" ;;
+    pptx) echo "pdf ppt odp" ;;
+    ppt)  echo "pptx pdf odp" ;;
+    odp)  echo "pptx pdf ppt" ;;
+    mp3)  echo "flac wav ogg opus m4a" ;;
+    flac) echo "mp3 wav ogg opus m4a" ;;
+    wav)  echo "mp3 flac ogg opus m4a" ;;
+    ogg)  echo "mp3 flac wav opus m4a" ;;
+    oga)  echo "mp3 flac wav ogg opus m4a" ;;
+    opus) echo "mp3 flac wav ogg m4a" ;;
+    m4a)  echo "mp3 flac wav ogg opus" ;;
+    *)
+      if [[ -n "$1" && "$video_exts" == *" $1 "* ]]; then echo "mp3 m4a"; else echo ""; fi ;;
+  esac
+}
+
+# The LibreOffice export for a target; HTML depends on whether the source
+# opens as a text document or a spreadsheet. CSV: comma, double quotes,
+# UTF-8, and -1 at the end to write every sheet to a file of its own.
+office_spec() { # office_spec <target> <source-ext>
+  case "$1" in
+    md)   echo "md" ;;
+    pdf)  echo "pdf" ;;
+    docx) echo "docx:MS Word 2007 XML" ;;
+    doc)  echo "doc:MS Word 97" ;;
+    odt)  echo "odt" ;;
+    rtf)  echo "rtf" ;;
+    txt)  echo "txt:Text (encoded):UTF8" ;;
+    html)
+      case "$2" in
+        xlsx|xls|ods|csv) echo "html:HTML (StarCalc):EmbedImages" ;;
+        *) echo "html:HTML (StarWriter):EmbedImages" ;;
+      esac ;;
+    xlsx) echo "xlsx:Calc MS Excel 2007 XML" ;;
+    xls)  echo "xls:MS Excel 97" ;;
+    ods)  echo "ods" ;;
+    csv)  echo "csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,false,false,false,-1" ;;
+    pptx) echo "pptx:Impress MS PowerPoint 2007 XML" ;;
+    ppt)  echo "ppt:MS PowerPoint 97" ;;
+    odp)  echo "odp" ;;
+  esac
+}
+
+json_text() { # json_text <template> [values...] -> a Folio text array
+  jq -cn --args '$ARGS.positional' "$@"
+}
+
+fail() { # fail <template> [values...]
+  printf '{"error": %s}\n' "$(json_text "$@")"
+  exit 1
+}
+
+if (( $# == 0 )); then
+  echo "No files to convert." >&2
+  exit 1
+fi
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/folio-convert"
+mkdir -p -- "$cache"
+log="$cache/last.log"
+
+# One LibreOffice profile for the plugin, apart from the user's own, so a
+# conversion works while LibreOffice is open; the lock keeps two runs from
+# sharing it at once. Taken only when LibreOffice is needed.
+locked=0
+lock_office() {
+  (( locked )) && return 0
+  exec 9>"$cache/lock"
+  flock 9
+  locked=1
+}
+profile="file://$cache/profile"
+
+tmp_dir=""
+cleanup() {
+  local pids
+  pids=$(jobs -p)
+  if [[ -n "$pids" ]]; then
+    kill $pids 2>/dev/null || true
+    wait $pids 2>/dev/null || true
+  fi
+  if [[ -n "$tmp_dir" ]]; then
+    rm -rf -- "$tmp_dir"
+  fi
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+run_bg() { # run_bg <cmd...>: run in the background so a signal can stop it
+  "$@" </dev/null >>"$log" 2>&1 &
+  local rc=0; wait $! || rc=$?
+  return $rc
+}
+
+publish() { # publish <file> <dir> <name>: move in under name, or name-2, -3...
+  local src="$1" dir="${2%/}" name="$3"
+  local stem ext candidate n=1 err
+  stem="${name%.*}"
+  ext="${name##*.}"
+  candidate="$dir/$name"
+  while :; do
+    if [[ ! -e "$candidate" && ! -L "$candidate" ]]; then
+      if err=$(mv --update=none-fail -- "$src" "$candidate" 2>&1); then
+        return 0
+      fi
+      if [[ ! -e "$candidate" && ! -L "$candidate" ]]; then
+        printf '%s\n' "$err" >&2
+        return 1
+      fi
+    fi
+    (( n += 1 ))
+    candidate="$dir/$stem-$n.$ext"
+  done
+}
+
+probe() { # probe <file> <ffprobe args...>: one value per line
+  local f="$1"; shift
+  ffprobe -v error "$@" -of default=nw=1:nk=1 -- "$f" 2>/dev/null || true
+}
+
+convert_office() { # convert_office <input> <source-ext>
+  local input="$1" source_ext="$2" infilter=()
+  lock_office
+  [[ "$source_ext" == csv ]] && infilter=(--infilter="CSV:44,34,76,1")
+  : >"$log"
+  run_bg soffice "-env:UserInstallation=$profile" --headless --norestore \
+    "${infilter[@]}" --convert-to "$(office_spec "$target" "$source_ext")" \
+    --outdir "$tmp_dir" "$input"
+}
+
+embed_pictures() { # embed_pictures <dir>: put pictures written beside an HTML page into it
+  # Calc ignores EmbedImages and writes book_html_1234.png beside the page,
+  # named in the page as it is or percent-encoded.
+  local html pic name enc mime
+  for html in "$1"/*.html; do
+    [[ -f "$html" ]] || continue
+    for pic in "$1"/*; do
+      [[ "$pic" == "$html" || ! -f "$pic" ]] && continue
+      name=$(basename -- "$pic")
+      enc=$(jq -rn --arg s "$name" '$s | @uri')
+      grep -qF -e "src=\"$name\"" -e "src=\"$enc\"" -- "$html" || continue
+      case "${name##*.}" in
+        png) mime=image/png ;; jpg|jpeg) mime=image/jpeg ;; gif) mime=image/gif ;;
+        svg) mime=image/svg+xml ;; bmp) mime=image/bmp ;; webp) mime=image/webp ;;
+        *) mime=application/octet-stream ;;
+      esac
+      base64 -w0 -- "$pic" > "$1/.b64"
+      jq -Rsj --rawfile b "$1/.b64" --arg raw "src=\"$name\"" --arg enc "src=\"$enc\"" \
+        --arg to "src=\"data:$mime;base64," \
+        '($to + $b + "\"") as $r | split($raw) | join($r) | split($enc) | join($r)' \
+        -- "$html" > "$1/.page"
+      mv -- "$1/.page" "$html"
+      rm -f -- "$pic" "$1/.b64"
+    done
+  done
+}
+
+convert_audio() { # convert_audio <input> <source-ext> <output>
+  local input="$1" source_ext="$2" output="$3"
+  local codec bits cover="" args=() meta=(-map_metadata 0) is_video=0
+  [[ "$video_exts" == *" $source_ext "* ]] && is_video=1
+
+  codec=$(probe "$input" -select_streams a:0 -show_entries stream=codec_name)
+  bits=$(probe "$input" -select_streams a:0 -show_entries stream=bits_per_raw_sample)
+
+  # Ogg and Opus keep their tags on the audio stream, not the file.
+  [[ "$source_ext" == ogg || "$source_ext" == oga || "$source_ext" == opus ]] \
+    && meta=(-map_metadata 0:s:a:0)
+
+  case "$target" in
+    mp3)
+      if (( is_video )) && [[ "$codec" == mp3 ]]; then args=(-c:a copy)
+      else args=(-c:a libmp3lame -q:a 2); fi
+      args+=(-id3v2_version 3) ;;
+    m4a)
+      if (( is_video )) && [[ "$codec" == aac ]]; then args=(-c:a copy)
+      else args=(-c:a aac -b:a 256k); fi
+      args+=(-movflags +faststart) ;;
+    flac) args=(-c:a flac) ;;
+    wav)
+      if [[ "$bits" =~ ^[0-9]+$ ]] && (( bits > 24 )); then args=(-c:a pcm_s32le)
+      elif [[ "$bits" =~ ^[0-9]+$ ]] && (( bits > 16 )); then args=(-c:a pcm_s24le)
+      else args=(-c:a pcm_s16le); fi ;;
+    ogg)  args=(-c:a libvorbis -q:a 6) ;;
+    opus) args=(-c:a libopus -b:a 160k) ;;
+  esac
+
+  # Cover art goes along into the formats that hold it.
+  if (( ! is_video )) && [[ "$target" == mp3 || "$target" == flac || "$target" == m4a ]]; then
+    cover=$(ffprobe -v error -select_streams v -show_entries stream=index:stream_disposition=attached_pic \
+      -of csv=p=0 -- "$input" 2>/dev/null | awk -F, '$2 == 1 { print $1; exit }' || true)
+  fi
+
+  : >"$log"
+  if [[ -n "$cover" ]]; then
+    if run_bg ffmpeg -nostdin -hide_banner -loglevel error -n -i "$input" \
+        -map 0:a:0 -map "0:$cover" "${meta[@]}" "${args[@]}" \
+        -c:v copy -disposition:v:0 attached_pic "$output"; then
+      return 0
+    fi
+    rm -f -- "$output"   # the picture didn't fit; try again without it
+  fi
+  run_bg ffmpeg -nostdin -hide_banner -loglevel error -n -i "$input" \
+    -map 0:a:0 -vn "${meta[@]}" "${args[@]}" "$output"
+}
+
+# Look at every file before converting any, so a bad pick doesn't leave a
+# selection half done.
+inputs=() exts=() skipped=0 first_skipped=""
+for input in "$@"; do
+  # A leading ./ keeps a name starting with - from reading as an option.
+  [[ "$input" != /* && "$input" != ./* ]] && input="./$input"
+  [[ -f "$input" ]] || { echo "File not found: $input" >&2; exit 1; }
+  base=$(basename -- "$input")
+  source_ext=""
+  if [[ "$base" == ?*.* ]]; then
+    source_ext=$(printf '%s' "${base##*.}" | tr '[:upper:]' '[:lower:]')
+  fi
+  if [[ "$source_ext" == "$target" ]]; then
+    # Ogg and Opus share a menu; one already in the format is passed over.
+    (( skipped += 1 )); [[ -n "$first_skipped" ]] || first_skipped="$base"
+    continue
+  fi
+  if [[ " $(allowed_targets "$source_ext") " != *" $target "* ]]; then
+    fail "Can't convert %1 to %2." "$base" "$target"
+  fi
+  if [[ "$tool" == audio ]] && [[ -z "$(probe "$input" -select_streams a -show_entries stream=index)" ]]; then
+    fail "%1 has no sound to convert." "$base"
+  fi
+  inputs+=("$input")
+  exts+=("$source_ext")
+done
+
+if (( ${#inputs[@]} == 0 )); then
+  fail "%1 is already in that format." "$first_skipped"
+fi
+
+written=0
+for i in "${!inputs[@]}"; do
+  input="${inputs[$i]}"
+  source_ext="${exts[$i]}"
+  dir=$(dirname -- "$input")
+  base=$(basename -- "$input")
+  if [[ -n "$source_ext" ]]; then stem="${base%.*}"; else stem="$base"; fi
+
+  # Convert into a hidden folder beside the input, so publishing is a
+  # rename on the same filesystem and nothing half-written is ever seen.
+  tmp_dir=$(mktemp -d --tmpdir="$dir" ".convert.XXXXXX")
+
+  rc=0
+  if [[ "$tool" == office ]]; then
+    convert_office "$input" "$source_ext" || rc=$?
+    (( rc == 0 )) && [[ "$target" == html ]] && embed_pictures "$tmp_dir"
+  else
+    convert_audio "$input" "$source_ext" "$tmp_dir/$stem.$target" || rc=$?
+  fi
+
+  shopt -s nullglob
+  outputs=("$tmp_dir"/*)
+  shopt -u nullglob
+  if (( rc != 0 || ${#outputs[@]} == 0 )); then
+    cat -- "$log" >&2 || true
+    if [[ "$tool" == office ]]; then fail "LibreOffice couldn't convert %1." "$base"
+    else fail "ffmpeg couldn't convert %1." "$base"; fi
+  fi
+
+  if [[ "$target" == txt ]]; then
+    # LibreOffice starts UTF-8 text with a byte-order mark; most tools
+    # would rather it didn't.
+    sed -i '1s/^\xEF\xBB\xBF//' -- "${outputs[0]}"
+  fi
+
+  if [[ "$target" == csv && ${#outputs[@]} == 1 ]]; then
+    # One sheet: book.csv rather than book-Sheet1.csv.
+    publish "${outputs[0]}" "$dir" "$stem.csv"
+  else
+    for out in "${outputs[@]}"; do
+      publish "$out" "$dir" "$(basename -- "$out")"
+    done
+  fi
+  written=$(( written + ${#outputs[@]} ))
+
+  rmdir -- "$tmp_dir"
+  tmp_dir=""
+done
+
+count=${#inputs[@]}
+if (( count == 1 && written == 1 )); then
+  echo '{"notice": "Converted."}'
+elif (( count == 1 )) && [[ "$target" == csv ]]; then
+  printf '{"notice": %s}\n' "$(json_text "Converted into %1 files, one per sheet." "$written")"
+elif (( count == 1 )); then
+  printf '{"notice": %s}\n' "$(json_text "Converted into %1 files." "$written")"
+else
+  printf '{"notice": %s}\n' "$(json_text "Converted %1 files." "$count")"
+fi

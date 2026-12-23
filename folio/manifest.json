@@ -1,0 +1,588 @@
+{
+  "folio": 1,
+  "requires": [
+    "soffice",
+    "ffmpeg",
+    "ffprobe",
+    "flock",
+    "jq"
+  ],
+  "actions": [
+    {
+      "id": "convert-docx",
+      "label": "Convert To",
+      "types": [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "md",
+          "name": "Markdown (.md)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "doc",
+          "name": "Word 97–2003 (.doc)"
+        },
+        {
+          "id": "odt",
+          "name": "OpenDocument Text (.odt)"
+        },
+        {
+          "id": "rtf",
+          "name": "Rich Text (.rtf)"
+        },
+        {
+          "id": "txt",
+          "name": "Plain Text (.txt)"
+        },
+        {
+          "id": "html",
+          "name": "Web Page (.html)"
+        }
+      ]
+    },
+    {
+      "id": "convert-doc",
+      "label": "Convert To",
+      "types": [
+        "application/msword"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "docx",
+          "name": "Word (.docx)"
+        },
+        {
+          "id": "md",
+          "name": "Markdown (.md)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "odt",
+          "name": "OpenDocument Text (.odt)"
+        },
+        {
+          "id": "rtf",
+          "name": "Rich Text (.rtf)"
+        },
+        {
+          "id": "txt",
+          "name": "Plain Text (.txt)"
+        },
+        {
+          "id": "html",
+          "name": "Web Page (.html)"
+        }
+      ]
+    },
+    {
+      "id": "convert-odt",
+      "label": "Convert To",
+      "types": [
+        "application/vnd.oasis.opendocument.text"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "docx",
+          "name": "Word (.docx)"
+        },
+        {
+          "id": "md",
+          "name": "Markdown (.md)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "doc",
+          "name": "Word 97–2003 (.doc)"
+        },
+        {
+          "id": "rtf",
+          "name": "Rich Text (.rtf)"
+        },
+        {
+          "id": "txt",
+          "name": "Plain Text (.txt)"
+        },
+        {
+          "id": "html",
+          "name": "Web Page (.html)"
+        }
+      ]
+    },
+    {
+      "id": "convert-rtf",
+      "label": "Convert To",
+      "types": [
+        "application/rtf"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "docx",
+          "name": "Word (.docx)"
+        },
+        {
+          "id": "md",
+          "name": "Markdown (.md)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "odt",
+          "name": "OpenDocument Text (.odt)"
+        }
+      ]
+    },
+    {
+      "id": "convert-md",
+      "label": "Convert To",
+      "types": [
+        "text/markdown"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "docx",
+          "name": "Word (.docx)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "html",
+          "name": "Web Page (.html)"
+        }
+      ]
+    },
+    {
+      "id": "convert-xlsx",
+      "label": "Convert To",
+      "types": [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "csv",
+          "name": "CSV (.csv)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "xls",
+          "name": "Excel 97–2003 (.xls)"
+        },
+        {
+          "id": "ods",
+          "name": "OpenDocument Sheet (.ods)"
+        },
+        {
+          "id": "html",
+          "name": "Web Page (.html)"
+        }
+      ]
+    },
+    {
+      "id": "convert-xls",
+      "label": "Convert To",
+      "types": [
+        "application/vnd.ms-excel"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "xlsx",
+          "name": "Excel (.xlsx)"
+        },
+        {
+          "id": "csv",
+          "name": "CSV (.csv)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "ods",
+          "name": "OpenDocument Sheet (.ods)"
+        },
+        {
+          "id": "html",
+          "name": "Web Page (.html)"
+        }
+      ]
+    },
+    {
+      "id": "convert-ods",
+      "label": "Convert To",
+      "types": [
+        "application/vnd.oasis.opendocument.spreadsheet"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "xlsx",
+          "name": "Excel (.xlsx)"
+        },
+        {
+          "id": "csv",
+          "name": "CSV (.csv)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "xls",
+          "name": "Excel 97–2003 (.xls)"
+        },
+        {
+          "id": "html",
+          "name": "Web Page (.html)"
+        }
+      ]
+    },
+    {
+      "id": "convert-csv",
+      "label": "Convert To",
+      "types": [
+        "text/csv"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "xlsx",
+          "name": "Excel (.xlsx)"
+        }
+      ]
+    },
+    {
+      "id": "convert-pptx",
+      "label": "Convert To",
+      "types": [
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "ppt",
+          "name": "PowerPoint 97–2003 (.ppt)"
+        },
+        {
+          "id": "odp",
+          "name": "OpenDocument Presentation (.odp)"
+        }
+      ]
+    },
+    {
+      "id": "convert-ppt",
+      "label": "Convert To",
+      "types": [
+        "application/vnd.ms-powerpoint"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "pptx",
+          "name": "PowerPoint (.pptx)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "odp",
+          "name": "OpenDocument Presentation (.odp)"
+        }
+      ]
+    },
+    {
+      "id": "convert-odp",
+      "label": "Convert To",
+      "types": [
+        "application/vnd.oasis.opendocument.presentation"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "pptx",
+          "name": "PowerPoint (.pptx)"
+        },
+        {
+          "id": "pdf",
+          "name": "PDF (.pdf)"
+        },
+        {
+          "id": "ppt",
+          "name": "PowerPoint 97–2003 (.ppt)"
+        }
+      ]
+    },
+    {
+      "id": "convert-mp3",
+      "label": "Convert To",
+      "types": [
+        "audio/mpeg"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "flac",
+          "name": "FLAC (.flac)"
+        },
+        {
+          "id": "wav",
+          "name": "WAV (.wav)"
+        },
+        {
+          "id": "ogg",
+          "name": "OGG Vorbis (.ogg)"
+        },
+        {
+          "id": "opus",
+          "name": "Opus (.opus)"
+        },
+        {
+          "id": "m4a",
+          "name": "M4A (.m4a)"
+        }
+      ]
+    },
+    {
+      "id": "convert-flac",
+      "label": "Convert To",
+      "types": [
+        "audio/flac"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "mp3",
+          "name": "MP3 (.mp3)"
+        },
+        {
+          "id": "wav",
+          "name": "WAV (.wav)"
+        },
+        {
+          "id": "ogg",
+          "name": "OGG Vorbis (.ogg)"
+        },
+        {
+          "id": "opus",
+          "name": "Opus (.opus)"
+        },
+        {
+          "id": "m4a",
+          "name": "M4A (.m4a)"
+        }
+      ]
+    },
+    {
+      "id": "convert-wav",
+      "label": "Convert To",
+      "types": [
+        "audio/vnd.wave"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "mp3",
+          "name": "MP3 (.mp3)"
+        },
+        {
+          "id": "flac",
+          "name": "FLAC (.flac)"
+        },
+        {
+          "id": "ogg",
+          "name": "OGG Vorbis (.ogg)"
+        },
+        {
+          "id": "opus",
+          "name": "Opus (.opus)"
+        },
+        {
+          "id": "m4a",
+          "name": "M4A (.m4a)"
+        }
+      ]
+    },
+    {
+      "id": "convert-ogg",
+      "label": "Convert To",
+      "types": [
+        "audio/ogg"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "mp3",
+          "name": "MP3 (.mp3)"
+        },
+        {
+          "id": "flac",
+          "name": "FLAC (.flac)"
+        },
+        {
+          "id": "wav",
+          "name": "WAV (.wav)"
+        },
+        {
+          "id": "m4a",
+          "name": "M4A (.m4a)"
+        },
+        {
+          "id": "ogg",
+          "name": "OGG Vorbis (.ogg)"
+        },
+        {
+          "id": "opus",
+          "name": "Opus (.opus)"
+        }
+      ]
+    },
+    {
+      "id": "convert-m4a",
+      "label": "Convert To",
+      "types": [
+        "audio/mp4"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "mp3",
+          "name": "MP3 (.mp3)"
+        },
+        {
+          "id": "flac",
+          "name": "FLAC (.flac)"
+        },
+        {
+          "id": "wav",
+          "name": "WAV (.wav)"
+        },
+        {
+          "id": "ogg",
+          "name": "OGG Vorbis (.ogg)"
+        },
+        {
+          "id": "opus",
+          "name": "Opus (.opus)"
+        }
+      ]
+    },
+    {
+      "id": "convert-video",
+      "label": "Convert To",
+      "types": [
+        "video/*"
+      ],
+      "files": true,
+      "command": [
+        "./convert"
+      ],
+      "busy": "Converting to %1…",
+      "targets": [
+        {
+          "id": "mp3",
+          "name": "MP3, sound only (.mp3)"
+        },
+        {
+          "id": "m4a",
+          "name": "M4A, sound only (.m4a)"
+        }
+      ]
+    }
+  ]
+}

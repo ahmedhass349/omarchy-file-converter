@@ -1,0 +1,81 @@
+#!/bin/bash
+set -euo pipefail
+
+# Puts File Converter's Files (Folio) plugin where Folio reads plugins, and
+# takes it out again. Service.qml runs `install` when File Converter starts
+# and `remove` when it stops.
+#
+#   folio-plugin install <folio-plugin-folder>
+#   folio-plugin remove
+#
+# The copy carries a marker file, and a folder without it is never replaced
+# or deleted: it isn't ours. The shell also stops services when it reloads or
+# quits, so `remove` takes the copy out only once File Converter is no longer
+# among the enabled plugins in shell.json.
+
+id="io.github.ahmedhass349.file-converter"
+plugins="${XDG_DATA_HOME:-$HOME/.local/share}/folio/plugins"
+dest="$plugins/file-converter"
+marker=".installed-by-$id"
+shell_json="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json"
+wait_seconds="${FILE_CONVERTER_WAIT:-3}"
+
+ours() { [[ -f "$dest/$marker" && ! -L "$dest" ]]; }
+
+install() {
+  local src="${1:?install needs the Files plugin folder}"
+  [[ -f "$src/manifest.json" ]] || { echo "file-converter: no Files plugin at $src" >&2; exit 1; }
+  if [[ -e "$dest" || -L "$dest" ]] && ! ours; then
+    echo "file-converter: $dest exists and wasn't made by File Converter; leaving it alone" >&2
+    exit 1
+  fi
+
+  mkdir -p -- "$plugins"
+  local stage
+  stage=$(mktemp -d "$plugins/.file-converter.tmp.XXXXXX")
+  trap 'rm -rf -- "$stage"' EXIT
+  cp -r -- "$src/." "$stage/"
+  : > "$stage/$marker"
+  # Folio skips a plugin that anyone but its owner can write to.
+  chmod -R go-w -- "$stage"
+  chmod 755 -- "$stage"
+
+  if ours; then
+    rm -rf -- "$dest"
+  fi
+  mv -T -- "$stage" "$dest"
+  trap - EXIT
+}
+
+# 0: File Converter is enabled; 1: it isn't; 2: shell.json can't be read.
+enabled_state() {
+  [[ -e "$shell_json" ]] || return 1
+  local answer
+  answer=$(jq -r --arg id "$id" \
+    'if any((.plugins[]?, .services[]?); ((.id? // .) == $id) and (.enabled? != false)) then "yes" else "no" end' \
+    "$shell_json" 2>/dev/null) || return 2
+  [[ "$answer" == yes ]] && return 0
+  return 1
+}
+
+remove() {
+  ours || return 0
+  # The shell may stop the service a moment before it saves the change to
+  # shell.json, so look again for a little while before deciding.
+  local deadline=$(( SECONDS + wait_seconds )) state
+  while :; do
+    state=0; enabled_state || state=$?
+    case "$state" in
+      1) rm -rf -- "$dest"; return 0 ;;
+      2) echo "file-converter: can't read $shell_json; leaving the Files plugin in place" >&2; return 0 ;;
+    esac
+    (( SECONDS < deadline )) || return 0
+    sleep 0.25
+  done
+}
+
+case "${1:-}" in
+  install) install "${2:-}" ;;
+  remove) remove ;;
+  *) echo "usage: folio-plugin install <folder> | remove" >&2; exit 2 ;;
+esac
