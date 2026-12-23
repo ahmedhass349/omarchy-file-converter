@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.ahmedhass349.file-converter",
   "name": "File Converter",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "ahmedhass349",
   "license": "MIT",
   "description": "Convert files from the right-click menu in Files: open Convert To and pick a format; only conversions that fit the file are shown. Word (.docx, .doc, .odt) to PDF, Markdown, RTF, text, HTML or another Word format; RTF and Markdown to Word, PDF and more; Excel (.xlsx, .xls, .ods) to CSV (one per sheet), PDF, HTML or another Excel format; CSV to Excel; PowerPoint to PDF or another slide format; audio between MP3, FLAC, WAV, OGG, Opus and M4A with tags and cover art; video to MP3 or M4A.",

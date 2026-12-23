@@ -40,7 +40,7 @@ Audio is encoded as:
 - **Several files at once.** Select files of the same type and convert them together. The menu only appears when every selected file is the same type, and never on folders.
 - **Works while LibreOffice is open.** Conversions run in the background with a LibreOffice profile of their own.
 - **Tags and cover art come along.** Title, artist, album and the rest carry over between audio formats, and cover art carries over into MP3, FLAC and M4A. A video's sound is taken as it is when it's already MP3 or AAC, so M4A from most videos loses nothing.
-- **Web pages are one file.** Pictures in a document are put inside the `.html` rather than beside it.
+- **Web pages are one file.** Pictures in a document are put inside the `.html` rather than beside it. A page whose pictures pass 25 MB each or 50 MB together is refused with a message instead.
 - **Ogg and Opus share a menu.** Files can't tell the two apart by name, so both appear in the list; picking the format a file already has does nothing and says so.
 - Converting a lossy file (MP3, M4A, OGG, Opus) to FLAC or WAV doesn't bring back quality it already lost; it's there for apps that only take those formats.
 
@@ -72,6 +72,7 @@ Disabling takes Convert To out of Files; press F5 in Files, or reopen it, to see
 - Files reads its plugins from `~/.local/share/folio/plugins`, not from Omarchy's plugin folder. `Service.qml` is a headless shell service: when File Converter is enabled it runs `bin/folio-plugin install`, which copies the `folio/file-converter/` folder to `~/.local/share/folio/plugins/file-converter` with a marker file. No configuration file is edited.
 - When the service stops, `bin/folio-plugin remove` deletes that copy only if File Converter is no longer enabled in `~/.config/omarchy/shell.json`, so a shell reload or logout leaves it in place. A folder there without the marker is never replaced or deleted.
 - `folio/file-converter/manifest.json` adds a Convert To submenu for each file type. `folio/file-converter/convert` checks every selected file first, then runs `soffice --headless --convert-to` (documents) or `ffmpeg` (audio) into a hidden folder beside each file, and moves the result into place under a name that isn't taken.
+- ffmpeg is only allowed to read the selected file itself, and only as one of the media formats above, so a playlist or list file renamed to `.mp3` can't make it open other files or anything on the network.
 
 ## Tests
 

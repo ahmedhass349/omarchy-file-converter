@@ -32,5 +32,6 @@
   "ffmpeg couldn't convert %1.": "ffmpeg couldn't convert %1.",
   "%1 has no sound to convert.": "%1 has no sound to convert.",
   "%1 is already in that format.": "%1 is already in that format.",
-  "Converted into %1 files.": "Converted into %1 files."
+  "Converted into %1 files.": "Converted into %1 files.",
+  "%1 is too big to make into one web page.": "%1 is too big to make into one web page."
 }

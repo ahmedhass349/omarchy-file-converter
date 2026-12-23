@@ -178,6 +178,14 @@ f=$(fresh "pic book.xlsx"); run html "$f"; d=$(dirname "$f")
 [[ $(ls "$d" | wc -l) == 2 ]] && grep -q 'src="data:image/' "$d/pic book.html" 2>/dev/null \
   && ok "xlsx -> html keeps pictures inside the one file" || bad "xlsx -> html keeps pictures inside the one file" "$(ls "$d")"
 grep -q '"Converted."' <<<"$out" && ok "xlsx with a picture -> html says Converted." || bad "xlsx with a picture -> html says Converted." "$out"
+# Pictures past the size limits (lowered here) stop the page with a clear
+# error rather than building it in memory.
+for limit in FILE_CONVERTER_PICTURE_LIMIT FILE_CONVERTER_PICTURES_LIMIT; do
+  f=$(fresh "pic book.xlsx"); d=$(dirname "$f")
+  declare -x "$limit=100"; run html "$f"; unset "$limit"
+  [[ $rc -ne 0 && $(ls -A "$d" | wc -l) == 1 ]] && grep -q "too big to make into one web page" <<<"$out" \
+    && ok "pictures past $limit are refused, leaving nothing" || bad "pictures past $limit are refused, leaving nothing" "$out | $(ls -A "$d")"
+done
 
 # --- audio ----------------------------------------------------------------
 echo "audio"
@@ -234,6 +242,18 @@ run flac "$d/a.mp3" "$d/b.mp3"
 d=$(mktemp -d "$work/case.XXXX"); cp "$fx/tone.mp3" "$d/-my song 'live'.mp3"
 run wav "$d/-my song 'live'.mp3"; [[ "$(codec "$d/-my song 'live'.wav")" == pcm_s16le ]] \
   && ok "handles odd audio file names" || bad "handles odd audio file names" "$(cat "$work/stderr")"
+
+# A playlist or concat list wearing a media file's name must not get ffmpeg
+# to read other files (or anything off the network).
+d=$(mktemp -d "$work/case.XXXX"); cp "$fx/tone.mp3" "$d/real.mp3"
+printf '#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nreal.mp3\n#EXT-X-ENDLIST\n' > "$d/list.mp3"
+printf "ffconcat version 1.0\nfile 'real.mp3'\n" > "$d/cat.m4a"
+cp "$d/list.mp3" "$d/movie.mkv"
+for pair in "list.mp3 wav" "cat.m4a mp3" "movie.mkv mp3"; do
+  set -- $pair; run "$2" "$d/$1"
+  [[ $rc -ne 0 && ! -e "$d/${1%.*}.$2" ]] && ok "a playlist named $1 is refused" || bad "a playlist named $1 is refused" "$out"
+done
+set --
 
 # --- safety ---------------------------------------------------------------
 echo "safety"
