@@ -4,7 +4,7 @@ import Quickshell.Io
 
 // File Converter adds Convert To to the right-click menu of Files (Folio).
 // Folio reads its plugins from ~/.local/share/folio/plugins, not from Omarchy's
-// plugin folder, so this service copies the plugin's folio/ folder there when
+// plugin folder, so this service copies the plugin's folio/file-converter/ folder there when
 // it starts. When it stops, bin/folio-plugin removes that copy if File
 // Converter was disabled, and keeps it if the shell was only reloading or
 // quitting. No user config file is touched.
@@ -19,7 +19,7 @@ Item {
   }
 
   readonly property string tool: localPath("bin/folio-plugin")
-  readonly property string folioPlugin: localPath("folio")
+  readonly property string folioPlugin: localPath("folio/file-converter")
 
   Process {
     id: installer

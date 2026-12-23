@@ -5,7 +5,7 @@
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-plugin="$here/../folio"
+plugin="$here/../folio/file-converter"
 cmd="$plugin/convert"
 
 work=$(mktemp -d)

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.ahmedhass349.file-converter",
   "name": "File Converter",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "ahmedhass349",
   "license": "MIT",
   "description": "Convert documents, spreadsheets, presentations and audio from the right-click menu in Files. Right-click a file, open Convert To, and pick a format: only the conversions that make sense for that file are offered. Word (.docx, .doc, .odt) converts to Markdown, PDF, RTF, plain text, HTML or another Word format; RTF to Word, Markdown or PDF; Markdown (.md) to Word, PDF or HTML; Excel (.xlsx, .xls, .ods) to CSV, PDF, HTML or another spreadsheet format, with one CSV per sheet; CSV to Excel; PowerPoint (.pptx, .ppt, .odp) to PDF or another presentation format. Audio converts between MP3, FLAC, WAV, OGG, Opus and M4A, keeping tags and cover art, and any video's sound can be saved as MP3 or M4A. The new file is saved next to the original, which is kept, and nothing is ever overwritten. Several files can be converted at once. It uses the LibreOffice and ffmpeg that come with Omarchy, in the background, and works while LibreOffice is open.",

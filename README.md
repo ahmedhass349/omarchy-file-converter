@@ -69,9 +69,9 @@ Disabling takes Convert To out of Files; press F5 in Files, or reopen it, to see
 
 ## How it works
 
-- Files reads its plugins from `~/.local/share/folio/plugins`, not from Omarchy's plugin folder. `Service.qml` is a headless shell service: when File Converter is enabled it runs `bin/folio-plugin install`, which copies the `folio/` folder to `~/.local/share/folio/plugins/file-converter` with a marker file. No configuration file is edited.
+- Files reads its plugins from `~/.local/share/folio/plugins`, not from Omarchy's plugin folder. `Service.qml` is a headless shell service: when File Converter is enabled it runs `bin/folio-plugin install`, which copies the `folio/file-converter/` folder to `~/.local/share/folio/plugins/file-converter` with a marker file. No configuration file is edited.
 - When the service stops, `bin/folio-plugin remove` deletes that copy only if File Converter is no longer enabled in `~/.config/omarchy/shell.json`, so a shell reload or logout leaves it in place. A folder there without the marker is never replaced or deleted.
-- `folio/manifest.json` adds a Convert To submenu for each file type. `folio/convert` checks every selected file first, then runs `soffice --headless --convert-to` (documents) or `ffmpeg` (audio) into a hidden folder beside each file, and moves the result into place under a name that isn't taken.
+- `folio/file-converter/manifest.json` adds a Convert To submenu for each file type. `folio/file-converter/convert` checks every selected file first, then runs `soffice --headless --convert-to` (documents) or `ffmpeg` (audio) into a hidden folder beside each file, and moves the result into place under a name that isn't taken.
 
 ## Tests
 
